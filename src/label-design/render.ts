@@ -1,6 +1,6 @@
 import { pattern } from '../core/barcode1d';
 import { qrBitmap } from '../core/bitmap';
-import { fontFamily, isVisible, resolveValue } from './fields';
+import { elementData, fontFamily, isVisible, resolveValue } from './fields';
 import { decodeImageBits, imageFromRgba } from './image';
 import { DesignImage, ElementBitmap, LabelData, LabelDesign, LabelElement, LabelWarning, Rasterize, Symbology } from './types';
 import { dotsToMm, MM_PER_INCH, PT_PER_INCH } from './units';
@@ -41,6 +41,18 @@ function wrapLines(ctx: any, text: string, width: number): string[] {
   return lines;
 }
 
+function cutToWidth(ctx: any, text: string, width: number): string {
+  const chars = Array.from(text);
+  let lo = 0;
+  let hi = chars.length;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (ctx.measureText(chars.slice(0, mid).join('')).width <= width + 0.5) lo = mid;
+    else hi = mid - 1;
+  }
+  return chars.slice(0, lo).join('').trimEnd();
+}
+
 function fontCss(el: LabelElement, px: number): string {
   return `${el.italic ? 'italic ' : ''}${el.weight || 400} ${px}px ${fontFamily(el.font)}`;
 }
@@ -69,6 +81,7 @@ function drawText(ctx: any, el: LabelElement, data: LabelData, ppm: number, ox: 
       ctx.font = fontCss(el, px);
     } else {
       warn.push({ elementId: el.id, kind: 'cut', message: 'Text is cut at the box edge' });
+      lines = [cutToWidth(ctx, text, w)];
     }
   }
   ctx.beginPath();
@@ -278,13 +291,14 @@ export function drawLabel(canvas: CanvasLike, design: LabelDesign, data: LabelDa
   const warn: LabelWarning[] = [];
   for (const el of design.elements || []) {
     try {
-      if (!isVisible(el, data)) continue;
+      const elData = elementData(design, el, data);
+      if (!isVisible(el, elData)) continue;
       const ox = el.x * ppm;
       const oy = el.y * ppm;
-      if (el.type === 'text') drawText(ctx, el, data, ppm, ox, oy, warn);
-      else if (el.type === 'price') drawPrice(ctx, el, data, ppm, ox, oy, warn);
-      else if (el.type === 'barcode') drawBarcode(ctx, el, data, ppm, design.dpi, ox, oy, warn);
-      else if (el.type === 'qr') drawQr(ctx, el, data, ppm, ox, oy, warn);
+      if (el.type === 'text') drawText(ctx, el, elData, ppm, ox, oy, warn);
+      else if (el.type === 'price') drawPrice(ctx, el, elData, ppm, ox, oy, warn);
+      else if (el.type === 'barcode') drawBarcode(ctx, el, elData, ppm, design.dpi, ox, oy, warn);
+      else if (el.type === 'qr') drawQr(ctx, el, elData, ppm, ox, oy, warn);
       else if (el.type === 'image') drawImage(ctx, el, ppm, ox, oy, factory, warn);
       else if (el.type === 'fill' || el.type === 'line' || el.type === 'box') drawShape(ctx, el, ppm, ox, oy);
     } catch (e) {

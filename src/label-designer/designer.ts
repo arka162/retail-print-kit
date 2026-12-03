@@ -229,7 +229,7 @@ export function defineLabelDesigner(tag = 'rpk-label-designer'): void {
     }
 
     useSample(item: any): void {
-      this.data = labelDataFromItem(item, { limits: this.d ? this.d.limits : undefined, storeName: this.store });
+      this.data = labelDataFromItem(item, { storeName: this.store });
       this.sampleName = item.posdecs || item.item_name || 'Item';
       this.samplePickerOpen = false;
       this.emit('samplepick', { item });
@@ -806,7 +806,7 @@ export function defineLabelDesigner(tag = 'rpk-label-designer'): void {
           if (res.storeName) this.store = res.storeName;
           this.checkTotal = Math.min(res.total, CHECK_MAX_ITEMS);
           for (const item of res.items) {
-            const data = labelDataFromItem(item, { limits: design.limits, storeName: this.store });
+            const data = labelDataFromItem(item, { storeName: this.store });
             this.checkResults.push({ item, data, warnings: drawLabel(canvas, design, data, { ppm: 3 }) });
           }
           this.checkDone = this.checkResults.length;
