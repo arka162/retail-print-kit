@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1 (2026-12-03)
+
+* `retail-print-kit/label-design`: the character limits a design copied from a built-in layout carries (`limits.itemName`, `limits.brand`) now cut only the elements that still print with the printer's own font. Once an element is changed to a designer font, size or width, its box decides how much of the description fits, so a smaller font shows more of it. `templateData` returns the full values and the renderer and encoder apply the limits per element; built-in layouts and untouched copies print the same bytes.
+* Text cut at the box edge now ends on the last character that fits whole instead of a half-drawn letter, and centred or right-aligned text keeps its start.
+
 ## 0.4.0 (2026-10-23)
 
 * `retail-print-kit/label-design`: a **Store spot** field (`{{spot}}`, from the item's `spot`) for the item's main spot in the store, such as `A05-B2-S3`. Empty when the item has none, so `when: 'spot'` hides it. Built-in layouts do not use it and print the same bytes.

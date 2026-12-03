@@ -1,5 +1,5 @@
 import { cleanForPrinter, fitText } from './printer-text';
-import { fieldValue, isVisible } from './fields';
+import { elementData, fieldValue, isVisible } from './fields';
 import { ElementBitmap, EzplHeader, LabelData, LabelDesign, LabelElement, PrinterLanguage, Rasterize } from './types';
 import { mmToDots } from './units';
 
@@ -124,14 +124,15 @@ export function encodeDesignLabel(design: LabelDesign, language: PrinterLanguage
   const offset = { x: Math.round(Number(labelOffset && labelOffset.x) || 0), y: Math.round(Number(labelOffset && labelOffset.y) || 0) };
   const parts: Uint8Array[] = headerLines(design, language).map((line) => encoder.encode(line));
   for (const el of design.elements || []) {
-    if (!isVisible(el, data)) continue;
+    const elData = elementData(design, el, data);
+    if (!isVisible(el, elData)) continue;
     if (el.native && (el.native as any)[language]) {
-      const line = nativeLine(el, language, data, dpi, offset);
+      const line = nativeLine(el, language, elData, dpi, offset);
       if (line !== null) parts.push(encoder.encode(line));
       continue;
     }
     if (el.type === 'barcode') {
-      const line = barcodeLine(el, language, data, dpi, offset);
+      const line = barcodeLine(el, language, elData, dpi, offset);
       if (line !== null) parts.push(encoder.encode(line));
       continue;
     }
@@ -139,7 +140,7 @@ export function encodeDesignLabel(design: LabelDesign, language: PrinterLanguage
       parts.push(encoder.encode(shapeLine(el, language, dpi, offset)));
       continue;
     }
-    const bitmap = rasterize(el, data, dpi);
+    const bitmap = rasterize(el, elData, dpi);
     if (!bitmap || !bitmap.width || !bitmap.height) continue;
     const x = Math.max(0, mmToDots(el.x, dpi) + offset.x);
     const y = Math.max(0, mmToDots(el.y, dpi) + offset.y);

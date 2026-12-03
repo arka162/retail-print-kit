@@ -59,14 +59,12 @@ export interface ItemDataOptions {
  * `re_order`, `upc` (string or list), `department`, `vendor`, `spot` (the item's main spot in the store).
  */
 export function labelDataFromItem(item: any, opts: ItemDataOptions = {}): LabelData {
-  const limits = { itemName: Infinity, brand: Infinity, ...(opts.limits || {}) };
-  const brandRaw = item.brand && item.brand != '' ? item.brand : '--';
   const price = formatPrice(item.price);
   const creditPrice = formatPrice(item.surcharge_amount);
   const upc = Array.isArray(item.upc) ? item.upc[0] : item.upc;
-  return {
-    itemName: trimTo(item.posdecs && item.posdecs.length ? item.posdecs : item.item_name, limits.itemName as number),
-    brand: (limits.brand as number) > 0 ? trimTo(brandRaw, limits.brand as number) : '',
+  return limitData({
+    itemName: item.posdecs && item.posdecs.length ? item.posdecs : item.item_name,
+    brand: item.brand && item.brand != '' ? item.brand : '--',
     unit: item.size_unit && item.size_unit != '' ? item.size_unit : '--',
     reorderId: item.re_order && item.re_order != '' ? item.re_order : '--',
     barcode: padUpc(upc),
@@ -78,11 +76,21 @@ export function labelDataFromItem(item: any, opts: ItemDataOptions = {}): LabelD
     spot: item.spot || '',
     printDate: (opts.date || new Date()).toLocaleDateString('en-US'),
     storeName: opts.storeName || ''
-  };
+  }, opts.limits);
+}
+
+export function limitData(data: LabelData, limits?: { itemName?: number; brand?: number }): LabelData {
+  if (!limits) return data;
+  const l = { itemName: Infinity, brand: Infinity, ...limits };
+  return { ...data, itemName: trimTo(data.itemName, l.itemName as number), brand: (l.brand as number) > 0 ? trimTo(data.brand, l.brand as number) : '' };
+}
+
+export function elementData(design: LabelDesign, el: LabelElement, data: LabelData): LabelData {
+  return el.native ? limitData(data, design.limits) : data;
 }
 
 export function templateData(item: any, design: LabelDesign, storeName?: string, date?: Date): LabelData {
-  return labelDataFromItem(item, { priceType: 'single', limits: design && design.limits, storeName, date });
+  return labelDataFromItem(item, { priceType: 'single', storeName, date });
 }
 
 export function sampleData(): LabelData {

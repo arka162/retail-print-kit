@@ -107,6 +107,63 @@ test('label fields from an item', () => {
   assert.deepEqual(ld.fieldsUsed({ elements: [{ value: '{{a}} {{b}}', when: 'c' }, { value: '{{a}}' }] }).sort(), ['a', 'b', 'c']);
 });
 
+test('built-in character limits cut only elements that still print with the printer font', () => {
+  const item = { posdecs: 'MARL BLACK SPECIAL BLEND 100S BOX', brand: 'MALIBU TOBACCO CO', price: '7.49', upc: '028200009524' };
+  const design = ld.designFromBuiltin(ld.BUILTIN_TEMPLATES.find((t) => t.id === 'builtin-2x1-single'), 'ezpl');
+  assert.deepEqual(design.limits, { itemName: 22, brand: 10 });
+  const data = ld.templateData(item, design);
+  assert.equal(data.itemName, item.posdecs);
+  const native = Buffer.from(ld.encodeDesignLabel(design, 'ezpl', data, () => null)).toString('latin1');
+  assert.ok(native.includes(',MARL BLACK SPECIAL BLE\r\n'));
+  assert.ok(native.includes(',MALIBU TOB\r\n'));
+  const resized = JSON.parse(JSON.stringify(design));
+  const name = resized.elements.find((e) => e.value === '{{itemName}}');
+  delete name.native;
+  name.font = 'sans';
+  name.size = 7;
+  const seen = {};
+  const raster = (el, d) => { seen[el.value] = ld.resolveValue(el.value, d); return null; };
+  const printed = Buffer.from(ld.encodeDesignLabel(resized, 'ezpl', data, raster)).toString('latin1');
+  assert.equal(seen['{{itemName}}'], item.posdecs);
+  assert.ok(printed.includes(',MALIBU TOB\r\n'));
+  assert.ok(!printed.includes('MARL BLACK'));
+  const noBrand = { ...resized, limits: { itemName: 16, brand: 0 }, elements: [{ id: 'b', type: 'text', x: 1, y: 1, w: 40, h: 4, value: '{{brand}}', font: 'sans', when: 'brand' }] };
+  ld.encodeDesignLabel(noBrand, 'ezpl', data, raster);
+  assert.equal(seen['{{brand}}'], 'MALIBU TOBACCO CO');
+  const limited = ld.labelDataFromItem(item, { limits: { itemName: 16, brand: 0 } });
+  assert.equal(limited.itemName, 'MARL BLACK SPECI');
+  assert.equal(limited.brand, '');
+  assert.equal(ld.labelDataFromItem(item, { limits: { itemName: 16 } }).brand, 'MALIBU TOBACCO CO');
+});
+
+test('the screen shows the same characters the printer gets, and a cut keeps whole characters', () => {
+  const draw = (design, data, charWidth) => {
+    const drawn = [];
+    const ctx = {
+      fillStyle: '', font: '', save() {}, restore() {}, fillRect() {}, beginPath() {}, rect() {}, clip() {},
+      measureText: (t) => ({ width: Array.from(String(t)).length * charWidth }),
+      fillText: (t, x) => drawn.push({ t, x })
+    };
+    const warnings = ld.drawLabel({ width: 0, height: 0, getContext: () => ctx }, design, data, { ppm: 1 });
+    return { drawn, warnings };
+  };
+  const text = (id, extra) => ({ id, type: 'text', x: 0, y: 0, w: 50, h: 5, value: '{{itemName}}', size: 8, fit: 'cut', ...extra });
+  const design = {
+    version: 1, kind: 'label', widthMm: 50.8, heightMm: 25.4, dpi: 203, limits: { itemName: 22, brand: 10 },
+    elements: [text('n', { font: 'printer', native: { ezpl: 'AC,{x},{y},1,1,0,0E,{value}' } }), text('d', { font: 'sans' })]
+  };
+  const data = ld.labelDataFromItem({ posdecs: 'MARL BLACK SPECIAL BLEND 100S BOX' });
+  let r = draw(design, data, 1);
+  assert.deepEqual(r.drawn.map((d) => d.t), ['MARL BLACK SPECIAL BLE', 'MARL BLACK SPECIAL BLEND 100S BOX']);
+  assert.deepEqual(r.warnings, []);
+  r = draw(design, data, 2);
+  assert.equal(r.drawn[1].t, 'MARL BLACK SPECIAL BLEND');
+  assert.deepEqual(r.warnings.map((w) => `${w.elementId}:${w.kind}`), ['d:cut']);
+  r = draw({ ...design, elements: [text('c', { font: 'sans', align: 'center' })] }, data, 3);
+  assert.equal(r.drawn[0].t, 'MARL BLACK SPECI');
+  assert.ok(r.drawn[0].x >= 0);
+});
+
 test('barcode checks catch what the printer would reject', () => {
   assert.equal(ld.barcodeProblem('UPC_A', '036000291452'), null);
   assert.equal(ld.barcodeProblem('UPC_A', '03600029145'), null);
