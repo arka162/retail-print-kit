@@ -5,6 +5,10 @@ export const FIELDS: FieldOption[] = [
   { key: 'price', label: 'Price', icon: 'dollar', sample: '$15.99' },
   { key: 'cashPrice', label: 'Cash price', icon: 'dollar', sample: '$15.99' },
   { key: 'creditPrice', label: 'Credit price', icon: 'dollar', sample: '$16.55' },
+  { key: 'price2', label: 'Price 2', icon: 'dollar', sample: '$17.99' },
+  { key: 'price3', label: 'Price 3', icon: 'dollar', sample: '$18.99' },
+  { key: 'creditPrice2', label: 'Credit price 2', icon: 'dollar', sample: '$18.62' },
+  { key: 'creditPrice3', label: 'Credit price 3', icon: 'dollar', sample: '$19.66' },
   { key: 'unit', label: 'Size / unit', icon: 'box', sample: '12 PK' },
   { key: 'brand', label: 'Brand', icon: 'store', sample: 'ANHEUSER-BUSCH' },
   { key: 'department', label: 'Department', icon: 'layers', sample: 'BEER' },
@@ -35,6 +39,11 @@ export function formatPrice(value: any): string {
   return Number.isFinite(amount) ? `$${amount.toFixed(2)}` : `$${value}`;
 }
 
+function optionalPrice(value: any): string {
+  const amount = Number(value);
+  return Number.isFinite(amount) && amount > 0 ? formatPrice(amount) : '';
+}
+
 function trimTo(value: any, max: number): any {
   if (typeof value !== 'string') return value;
   return value.length > max ? value.substring(0, max) : value;
@@ -56,7 +65,8 @@ export interface ItemDataOptions {
 
 /**
  * Label fields from an item record: `posdecs`/`item_name`, `price`, `surcharge_amount`, `brand`, `size_unit`,
- * `re_order`, `upc` (string or list), `department`, `vendor`, `spot` (the item's main spot in the store).
+ * `re_order`, `upc` (string or list), `department`, `vendor`, `spot` (the item's main spot in the store),
+ * `price_2`, `price_3` and their card prices `surcharge_price_2`, `surcharge_price_3` (blank when missing or zero).
  */
 export function labelDataFromItem(item: any, opts: ItemDataOptions = {}): LabelData {
   const price = formatPrice(item.price);
@@ -71,6 +81,10 @@ export function labelDataFromItem(item: any, opts: ItemDataOptions = {}): LabelD
     price: opts.priceType === 'credit' ? creditPrice : price,
     cashPrice: price,
     creditPrice,
+    price2: optionalPrice(item.price_2),
+    price3: optionalPrice(item.price_3),
+    creditPrice2: optionalPrice(item.surcharge_price_2),
+    creditPrice3: optionalPrice(item.surcharge_price_3),
     department: item.department || '',
     vendor: item.vendor || '',
     spot: item.spot || '',

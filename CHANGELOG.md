@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.2 (2026-12-08)
+
+* `retail-print-kit/label-design`: four new label fields: Price 2 (`price2`) and Price 3 (`price3`), filled from an item's `price_2` and `price_3`, and their card prices, Credit price 2 (`creditPrice2`) and Credit price 3 (`creditPrice3`), from `surcharge_price_2` and `surcharge_price_3`. A store can keep a second price on its items, such as a regular price shown beside the price that rings at the register. A field is blank when the item has no such price or it is zero, so an element shown only `when` that field is set hides with it. The designer adds them as price elements.
+
 ## 0.4.1 (2026-12-03)
 
 * `retail-print-kit/label-design`: the character limits a design copied from a built-in layout carries (`limits.itemName`, `limits.brand`) now cut only the elements that still print with the printer's own font. Once an element is changed to a designer font, size or width, its box decides how much of the description fits, so a smaller font shows more of it. `templateData` returns the full values and the renderer and encoder apply the limits per element; built-in layouts and untouched copies print the same bytes.

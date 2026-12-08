@@ -107,6 +107,31 @@ test('label fields from an item', () => {
   assert.deepEqual(ld.fieldsUsed({ elements: [{ value: '{{a}} {{b}}', when: 'c' }, { value: '{{a}}' }] }).sort(), ['a', 'b', 'c']);
 });
 
+test('Price 2, Price 3 and their card prices come from the item and stay blank when missing or zero', () => {
+  const keys = ld.FIELDS.map((f) => f.key);
+  assert.ok(keys.includes('price2') && keys.includes('price3'));
+  assert.equal(ld.FIELDS.find((f) => f.key === 'price2').label, 'Price 2');
+  assert.equal(ld.FIELDS.find((f) => f.key === 'price3').label, 'Price 3');
+  assert.equal(ld.FIELDS.find((f) => f.key === 'creditPrice2').label, 'Credit price 2');
+  assert.equal(ld.FIELDS.find((f) => f.key === 'creditPrice3').label, 'Credit price 3');
+  const d = ld.labelDataFromItem({ price: '19.50', price_2: '21.5', price_3: 23, surcharge_price_2: 22.15, surcharge_price_3: '23.69' });
+  assert.equal(d.price, '$19.50');
+  assert.equal(d.price2, '$21.50');
+  assert.equal(d.price3, '$23.00');
+  assert.equal(d.creditPrice2, '$22.15');
+  assert.equal(d.creditPrice3, '$23.69');
+  for (const v of [undefined, null, '', ' ', 0, '0.00', -2, 'abc']) {
+    const e = ld.labelDataFromItem({ price: '5', price_2: v, price_3: v, surcharge_price_2: v, surcharge_price_3: v });
+    assert.deepEqual([e.price2, e.price3, e.creditPrice2, e.creditPrice3], ['', '', '', '']);
+  }
+  const blank = ld.labelDataFromItem({ price: '5' });
+  assert.equal(ld.isVisible({ when: 'price2' }, blank), false);
+  assert.equal(ld.isVisible({ when: 'price2' }, d), true);
+  assert.equal(ld.resolveValue('Regular {{price2}}', d), 'Regular $21.50');
+  assert.equal(ld.sampleData().price2, '$17.99');
+  assert.equal(ld.templateData({ price: '5', price_2: '7.25' }, { elements: [] }).price2, '$7.25');
+});
+
 test('built-in character limits cut only elements that still print with the printer font', () => {
   const item = { posdecs: 'MARL BLACK SPECIAL BLEND 100S BOX', brand: 'MALIBU TOBACCO CO', price: '7.49', upc: '028200009524' };
   const design = ld.designFromBuiltin(ld.BUILTIN_TEMPLATES.find((t) => t.id === 'builtin-2x1-single'), 'ezpl');

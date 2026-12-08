@@ -409,7 +409,7 @@ export function defineLabelDesigner(tag = 'rpk-label-designer'): void {
 
     private kindFor(field: string): ElementType {
       if (field === 'barcode') return 'barcode';
-      if (field === 'price' || field === 'cashPrice' || field === 'creditPrice') return 'price';
+      if (['price', 'cashPrice', 'creditPrice', 'price2', 'price3', 'creditPrice2', 'creditPrice3'].includes(field)) return 'price';
       return 'text';
     }
 
